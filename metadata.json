@@ -1,5 +1,8 @@
 {
-  "name": "EduGestão Pro",
-  "description": "Plataforma de gestão educacional integrada com planilhas colaborativas e insights via IA.",
-  "requestFramePermissions": []
+  "name": "Maktab - União Islâmica",
+  "description": "Plataforma oficial da Maktab Online integrada com a União Islâmica.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
 }

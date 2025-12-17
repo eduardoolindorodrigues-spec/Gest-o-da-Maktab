@@ -1,11 +1,12 @@
-import React from 'react';
 
 export enum UserRole {
-  PCA = 'PCA', // Pessoa Comando Administrativo
+  PCA = 'PCA',
+  DIRECTOR_GERAL = 'DIRECTOR_GERAL',
   COORDENADOR = 'COORDENADOR',
   SECRETARIA = 'SECRETARIA',
   DIRETOR = 'DIRETOR',
-  FINANCEIRO = 'FINANCEIRO'
+  FINANCEIRO = 'FINANCEIRO',
+  TECNICO = 'TECNICO'
 }
 
 export interface User {
@@ -22,7 +23,6 @@ export interface Student {
   status: 'Ativo' | 'Inativo';
   tuitionStatus: 'Em dia' | 'Pendente' | 'Atrasado';
   enrollmentDate: string;
-  // Campos detalhados
   city: string;
   phone: string;
   age: number;
@@ -31,6 +31,7 @@ export interface Student {
   photoUrl?: string;
   documentUrl?: string;
   paidTuitionCount: number;
+  hasPaidEnrollment: boolean;
 }
 
 export interface Candidate {
@@ -40,10 +41,11 @@ export interface Candidate {
   city: string;
   phone: string;
   paymentType: 'Inscricao' | 'Inscricao_Mensalidade';
-  proofUrl: string; // URL do comprovante
-  uniqueCode: string; // Código gerado após submissão
+  proofUrl: string;
+  uniqueCode: string;
   status: 'Pendente' | 'Aprovado';
   submissionDate: string;
+  secretariatNote?: string;
 }
 
 export interface Transaction {
@@ -51,23 +53,49 @@ export interface Transaction {
   description: string;
   amount: number;
   type: 'Receita' | 'Despesa';
+  category: 'Mensalidade' | 'Matricula' | 'Outros' | 'Salario';
   date: string;
   status: 'Confirmado' | 'Pendente';
+  traceCode: string;
+  receiptUrl?: string;
+  recordedBy: string;
+  linkedInflowCode?: string;
+}
+
+export interface FixedExpense {
+  id: string;
+  name: string;
+  value: number;
+  isMonthly: boolean;
+  category: 'Salario' | 'Operacional' | 'Outros';
+  lastPaidMonth?: string;
+}
+
+export interface CalendarTask {
+  id: string;
+  date: string;
+  title: string;
+  description: string;
+  department: string;
+  priority: 'baixa' | 'media' | 'alta';
+}
+
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderRole: UserRole;
+  content: string;
+  type: 'text' | 'image' | 'audio' | 'video';
+  mediaUrl?: string;
+  timestamp: string;
+}
+
+export interface SystemConfig {
+  disabledRoles: UserRole[];
 }
 
 export interface SheetRow {
   id: string;
   [key: string]: string | number;
-}
-
-export interface SheetColumn {
-  key: string;
-  label: string;
-  width?: number;
-}
-
-export interface NavItem {
-  id: string;
-  label: string;
-  icon: React.ReactNode;
 }

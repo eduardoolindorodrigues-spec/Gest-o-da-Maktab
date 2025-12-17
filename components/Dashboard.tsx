@@ -1,43 +1,48 @@
 import React, { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Users, DollarSign, AlertCircle, TrendingUp, Sparkles } from 'lucide-react';
-import { Student, Transaction } from '../types';
+import { Users, Wallet, TrendingUp, Sparkles, ArrowDownLeft, ArrowUpRight, Calendar as CalIcon } from 'lucide-react';
+import { Student, Transaction, CalendarTask, UserRole } from '../types';
 import { getSchoolInsights } from '../services/geminiService';
+import TaskCalendar from './TaskCalendar';
 
 interface DashboardProps {
   students: Student[];
   transactions: Transaction[];
+  tasks: CalendarTask[];
+  userRole: UserRole;
+  onAddTask: (date: string) => void;
 }
 
-const COLORS = ['#10b981', '#f59e0b', '#ef4444', '#cbd5e1'];
+const BRAND_COLORS = ['#BC0054', '#10b981', '#f59e0b', '#ef4444'];
 
-const Dashboard: React.FC<DashboardProps> = ({ students, transactions }) => {
+const Dashboard: React.FC<DashboardProps> = ({ students, transactions, tasks, userRole, onAddTask }) => {
   const [insight, setInsight] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
 
-  // Metrics
   const totalStudents = students.length;
   const activeStudents = students.filter(s => s.status === 'Ativo').length;
-  const pendingTuition = students.filter(s => s.tuitionStatus !== 'Em dia').length;
   
-  const totalRevenue = transactions
-    .filter(t => t.type === 'Receita' && t.status === 'Confirmado')
+  // Totais segregados
+  const totalMensalidade = transactions
+    .filter(t => t.type === 'Receita' && t.category === 'Mensalidade')
+    .reduce((acc, curr) => acc + curr.amount, 0);
+  
+  const totalMatricula = transactions
+    .filter(t => t.type === 'Receita' && t.category === 'Matricula')
+    .reduce((acc, curr) => acc + curr.amount, 0);
+
+  const totalRevenue = totalMensalidade + totalMatricula + transactions
+    .filter(t => t.type === 'Receita' && t.category === 'Outros')
     .reduce((acc, curr) => acc + curr.amount, 0);
 
   const totalExpenses = transactions
-    .filter(t => t.type === 'Despesa' && t.status === 'Confirmado')
+    .filter(t => t.type === 'Despesa')
     .reduce((acc, curr) => acc + curr.amount, 0);
 
-  // Chart Data Preparation
   const statusData = [
     { name: 'Em dia', value: students.filter(s => s.tuitionStatus === 'Em dia').length },
     { name: 'Pendente', value: students.filter(s => s.tuitionStatus === 'Pendente').length },
     { name: 'Atrasado', value: students.filter(s => s.tuitionStatus === 'Atrasado').length },
-  ];
-
-  const financialData = [
-    { name: 'Receitas', amount: totalRevenue },
-    { name: 'Despesas', amount: totalExpenses },
   ];
 
   const handleGenerateInsight = async () => {
@@ -47,133 +52,70 @@ const Dashboard: React.FC<DashboardProps> = ({ students, transactions }) => {
     setLoadingAi(false);
   };
 
+  const KPICard = ({ title, value, sub, icon: Icon, colorClass, bgClass }: any) => (
+    <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 hover:shadow-lg transition-all group">
+      <div className="flex justify-between items-start">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">{title}</p>
+          <h3 className="text-2xl font-black text-slate-900 tracking-tighter">{value}</h3>
+          <p className={`text-[10px] font-black uppercase mt-2 ${colorClass}`}>{sub}</p>
+        </div>
+        <div className={`p-3 rounded-xl transition-transform group-hover:scale-110 ${bgClass} ${colorClass}`}>
+          <Icon size={20} />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-slate-800">Visão Geral</h2>
+    <div className="space-y-10">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
+        <div>
+          <h2 className="text-2xl font-black text-slate-800 uppercase tracking-tighter">Visão Académica e Financeira</h2>
+          <p className="text-sm text-slate-400 font-medium italic">Gestão Maktab em Meticais (MT)</p>
+        </div>
         <button 
           onClick={handleGenerateInsight}
           disabled={loadingAi}
-          className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-lg hover:shadow-lg transition-all disabled:opacity-70"
+          className="flex items-center gap-3 px-6 py-3 bg-brand-primary text-white rounded-xl font-black hover:bg-black transition-all shadow-lg shadow-brand-primary/20 text-[10px] tracking-widest uppercase"
         >
-          {loadingAi ? (
-            <span className="animate-spin">⌛</span>
-          ) : (
-            <Sparkles size={18} />
-          )}
-          {loadingAi ? 'Analisando...' : 'Insights IA'}
+          {loadingAi ? 'Analisando...' : 'Pedir Insight IA'}
         </button>
       </div>
 
-      {insight && (
-        <div className="bg-white border-l-4 border-violet-500 p-6 rounded-lg shadow-sm">
-          <h3 className="font-semibold text-violet-800 mb-2 flex items-center gap-2">
-            <Sparkles size={16} /> Análise Inteligente EduGestão
-          </h3>
-          <div className="prose prose-sm text-slate-600 max-w-none">
-             <div dangerouslySetInnerHTML={{ __html: insight.replace(/\n/g, '<br/>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
-          </div>
-        </div>
-      )}
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-sm font-medium text-slate-500">Total Alunos</p>
-              <h3 className="text-2xl font-bold text-slate-800 mt-1">{totalStudents}</h3>
-              <p className="text-xs text-emerald-600 mt-1">{activeStudents} Ativos</p>
-            </div>
-            <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
-              <Users size={20} />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-sm font-medium text-slate-500">Receita Mensal</p>
-              <h3 className="text-2xl font-bold text-slate-800 mt-1">R$ {totalRevenue.toLocaleString('pt-BR')}</h3>
-              <p className="text-xs text-slate-400 mt-1">Atualizado hoje</p>
-            </div>
-            <div className="p-2 bg-emerald-50 rounded-lg text-emerald-600">
-              <DollarSign size={20} />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-sm font-medium text-slate-500">Pendências</p>
-              <h3 className="text-2xl font-bold text-slate-800 mt-1">{pendingTuition}</h3>
-              <p className="text-xs text-amber-600 mt-1">Alunos com débitos</p>
-            </div>
-            <div className="p-2 bg-amber-50 rounded-lg text-amber-600">
-              <AlertCircle size={20} />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-sm font-medium text-slate-500">Lucro Líquido</p>
-              <h3 className="text-2xl font-bold text-slate-800 mt-1">R$ {(totalRevenue - totalExpenses).toLocaleString('pt-BR')}</h3>
-              <p className="text-xs text-slate-400 mt-1">Margem atual</p>
-            </div>
-            <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600">
-              <TrendingUp size={20} />
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <KPICard title="Total Matriculados" value={activeStudents} sub="Alunos Ativos" icon={Users} colorClass="text-brand-primary" bgClass="bg-brand-light" />
+        <KPICard title="Total Mensalidades" value={`${totalMensalidade.toLocaleString()} MT`} sub="600 MT / Unidade" icon={Wallet} colorClass="text-emerald-600" bgClass="bg-emerald-50" />
+        <KPICard title="Total Matrículas" value={`${totalMatricula.toLocaleString()} MT`} sub="100 MT / Unidade" icon={TrendingUp} colorClass="text-amber-600" bgClass="bg-amber-50" />
+        <KPICard title="Saldo Atual" value={`${(totalRevenue - totalExpenses).toLocaleString()} MT`} sub="Caixa Líquido" icon={ArrowDownLeft} colorClass="text-slate-900" bgClass="bg-slate-100" />
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 h-80">
-          <h3 className="font-semibold text-slate-700 mb-4">Status Financeiro dos Alunos</h3>
-          <ResponsiveContainer width="100%" height="100%">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+        <div className="xl:col-span-2 bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100">
+          <h3 className="font-black text-[10px] text-slate-400 mb-6 uppercase tracking-[0.2em] flex items-center gap-2">
+            <CalIcon size={14} /> Agenda de Tarefas do PCA
+          </h3>
+          <TaskCalendar tasks={tasks} onAddTask={onAddTask} userRole={userRole} />
+        </div>
+        
+        <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100">
+          <h3 className="font-black text-[10px] text-slate-400 mb-8 uppercase tracking-[0.2em]">Saúde de Pagamentos</h3>
+          <ResponsiveContainer width="100%" height={250}>
             <PieChart>
-              <Pie
-                data={statusData}
-                cx="50%"
-                cy="50%"
-                innerRadius={60}
-                outerRadius={80}
-                fill="#8884d8"
-                paddingAngle={5}
-                dataKey="value"
-              >
-                {statusData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
+              <Pie data={statusData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={8} dataKey="value">
+                {statusData.map((_, index) => <Cell key={`cell-${index}`} fill={BRAND_COLORS[index % BRAND_COLORS.length]} stroke="none" />)}
               </Pie>
-              <Tooltip />
-              <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-slate-400 font-medium">
-                Status
-              </text>
+              <Tooltip contentStyle={{borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}} />
             </PieChart>
           </ResponsiveContainer>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 h-80">
-          <h3 className="font-semibold text-slate-700 mb-4">Receitas vs Despesas</h3>
-          <ResponsiveContainer width="100%" height="90%">
-            <BarChart data={financialData} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-              <XAxis type="number" hide />
-              <YAxis dataKey="name" type="category" width={80} />
-              <Tooltip cursor={{fill: 'transparent'}} />
-              <Bar dataKey="amount" radius={[0, 4, 4, 0]} barSize={40}>
-                 {financialData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.name === 'Receitas' ? '#10b981' : '#ef4444'} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="mt-6 space-y-2">
+            {statusData.map((d, i) => (
+              <div key={d.name} className="flex justify-between items-center text-xs font-bold">
+                <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{backgroundColor: BRAND_COLORS[i]}}></span> {d.name}</span>
+                <span className="text-slate-400">{d.value}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

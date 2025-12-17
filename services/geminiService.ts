@@ -1,8 +1,9 @@
+
 import { GoogleGenAI } from "@google/genai";
 import { Student, Transaction } from "../types";
 
 const getSystemInstruction = () => `
-Você é um consultor educacional e financeiro experiente analisando dados de uma escola chamada "EduGestão".
+Você é um consultor educacional e financeiro experiente analisando dados de uma escola chamada "Maktab Online".
 Seu objetivo é fornecer um resumo executivo curto, direto e motivador para a diretoria.
 Foque em:
 1. Saúde financeira (baseado nas transações).
@@ -13,12 +14,8 @@ Use formatação Markdown simples. Não use JSON.
 
 export const getSchoolInsights = async (students: Student[], transactions: Transaction[]): Promise<string> => {
   try {
-    const apiKey = process.env.API_KEY;
-    if (!apiKey) {
-      return "Chave de API não configurada. Não é possível gerar insights no momento.";
-    }
-
-    const ai = new GoogleGenAI({ apiKey });
+    // Correctly initializing GoogleGenAI directly with process.env.API_KEY right before generation
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
     
     // Prepare simple data summary for the prompt
     const activeStudents = students.filter(s => s.status === 'Ativo').length;
@@ -38,7 +35,7 @@ export const getSchoolInsights = async (students: Student[], transactions: Trans
     `;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3-flash-preview',
       contents: prompt,
       config: {
         systemInstruction: getSystemInstruction(),
